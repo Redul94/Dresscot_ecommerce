@@ -1,0 +1,167 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model Category {
+  id        Int     @id @default(autoincrement())
+  name      String
+  slug      String  @unique
+  sortOrder Int     @default(0)
+  isActive  Boolean @default(true)
+
+  parentId  Int?
+  parent    Category?  @relation("CategoryTree", fields: [parentId], references: [id], onDelete: Restrict)
+  children  Category[] @relation("CategoryTree")
+
+  products Product[]
+  @@index([parentId])
+}
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String
+  slug        String   @unique
+  description String
+  price       Decimal  @db.Decimal(18, 6)
+  salePrice   Decimal? @db.Decimal(18, 6)
+  isActive    Boolean  @default(false)
+  saleCampaignId  Int?
+  saleCampaign    SaleCampaign? @relation(fields: [saleCampaignId], references: [id], onDelete: SetNull)
+  sizeGuideId     Int?
+  sizeGuide       SizeGuide?    @relation(fields: [sizeGuideId], references: [id], onDelete: SetNull)
+  catalogRevision Int           @default(0)
+  variants        ProductVariant[]
+
+  categoryId  Int
+  category    Category @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+
+  @@index([categoryId])
+  photos ProductPhoto[]
+}
+model ProductPhoto {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  position  Int
+  data      Bytes
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, position])
+}
+
+enum StaffRole {
+  ADMIN
+  SUPER_ADMIN
+}
+enum StaffPermission {
+  PRODUCT_CREATE
+  ORDER_REVIEW
+  PRODUCT_EDIT
+  PRODUCT_SALE
+}
+
+model StaffUser {
+  id           Int       @id @default(autoincrement())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         StaffRole @default(ADMIN)
+  permissions StaffPermission[] @default([])
+  isActive     Boolean   @default(true)
+  createdAt    DateTime  @default(now())
+
+  notificationReads StaffNotificationRead[]
+  sessions StaffSession[]
+}
+
+model StaffSession {
+  tokenHash   String    @id
+  staffUserId Int
+  staffUser   StaffUser @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+
+  @@index([staffUserId])
+}
+
+enum StaffRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+model StaffAccountRequest {
+  id           Int                @id @default(autoincrement())
+  name         String
+  email        String             @unique
+  passwordHash String?
+  status       StaffRequestStatus @default(PENDING)
+  requestedAt  DateTime           @default(now())
+  reviewedAt   DateTime?
+  reviewedById Int?
+  approvedRole StaffRole?
+
+  @@index([status, requestedAt])
+}
+
+enum StaffNotificationKind {
+  STAFF_REQUEST
+  ORDER_REQUEST
+}
+
+model StaffNotification {
+  id          Int                     @id @default(autoincrement())
+  kind        StaffNotificationKind
+  referenceId String
+  createdAt   DateTime                @default(now())
+  reads       StaffNotificationRead[]
+
+  @@unique([kind, referenceId])
+  @@index([kind, createdAt])
+}
+
+model StaffNotificationRead {
+  staffUserId    Int
+  notificationId Int
+  readAt         DateTime          @default(now())
+  staffUser      StaffUser         @relation(fields: [staffUserId], references: [id], onDelete: Cascade)
+  notification   StaffNotification @relation(fields: [notificationId], references: [id], onDelete: Cascade)
+
+  @@id([staffUserId, notificationId])
+}
+
+model SaleCampaign {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  startsAt DateTime
+  endsAt   DateTime
+  products Product[]
+}
+
+model SizeGuide {
+  id       Int       @id @default(autoincrement())
+  name     String    @unique
+  content  String
+  products Product[]
+}
+
+model ProductVariant {
+  id        Int     @id @default(autoincrement())
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  size      String
+  color     String
+  sku       String  @unique
+  stock     Int     @default(0)
+
+  @@unique([productId, size, color])
+}

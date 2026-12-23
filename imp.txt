@@ -1,0 +1,1 @@
+SUPER_ADMIN= $argon2id$v=19$m=65536,t=3,p=4$1Kyb1Rhwz1thW5vbzAW+lw$I7yBBGMvAdz5wr1uZPamTMn/rR5p7fGgpfqnmgJ1O30(hashpass)

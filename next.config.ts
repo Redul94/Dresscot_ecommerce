@@ -1,13 +1,18 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   turbopack: {
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],
         as: "*.css",
       },
+    },
+  },
+  allowedDevOrigins: ["10.77.22.55"],
+  experimental: {
+    serverActions: {
+      bodySizeLimit: "16mb",
     },
   },
 };
